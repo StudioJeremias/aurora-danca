@@ -23,7 +23,13 @@ const pinta=()=>{const a=agora();$("#agora").textContent=a.t;$$("#dias li").forE
 $$(".sobe").forEach(h=>{const t=h.textContent;h.setAttribute("aria-label",t);h.innerHTML=t.split(/[ \u00a0]/).map((w,k)=>`<span class="p" aria-hidden="true" style="--k:${k}"><i>${w}</i></span>`).join(" ")});
 const ve=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("v");ve.unobserve(e.target)}}),{threshold:.2});
 $$(".sobe,figure,#dias").forEach(e=>ve.observe(e));
-new IntersectionObserver(([e])=>$("#barra").classList.toggle("v",!e.isIntersecting)).observe($(".topo"));
+$$(".aulas__g li").forEach((l,i)=>{l.style.setProperty("--i",i);ve.observe(l)});
+new IntersectionObserver(([e])=>$("#barra").classList.toggle("v",!e.isIntersecting||!$("#menu").hidden)).observe($(".topo"));
+// menu do celular: tela cheia; Esc e toque no link fecham
+const ham=$(".ham"),menu=$("#menu"),abre=v=>{menu.hidden=!v;ham.setAttribute("aria-expanded",v);ham.setAttribute("aria-label",v?"Fechar menu":"Abrir menu");document.body.style.overflow=v?"hidden":"";if(v)$("a",menu).focus()};
+ham.addEventListener("click",()=>abre(menu.hidden));$$("#menu a").forEach(a=>a.addEventListener("click",()=>abre(false)));
+addEventListener("keydown",e=>{if(e.key=="Escape"&&!menu.hidden){abre(false);ham.focus()}});
+matchMedia("(min-width: 801px)").addEventListener("change",e=>{if(e.matches&&!menu.hidden)abre(false)});
 
 // ---- a cortina: pregas chapadas em três tons, com peso e balanço ----
 const PANO="#8f2a50",SOMBRA="#741d3f",LUZ="#a53c63",sen=Math.sin,PI=Math.PI,lerp=(a,b,k)=>a+(b-a)*k,prende=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),suave=t=>t*t*(3-2*t);
@@ -62,46 +68,4 @@ addEventListener("pointermove",e=>{if(e.pointerType=="mouse")rato=prende(rato+e.
 const comeca=()=>{T0=performance.now();visto($("#boca"),topo)};
 if(CALMO){topo(0)}else if(document.hidden)document.addEventListener("visibilitychange",comeca,{once:true});else comeca();
 
-// ---- o palco: quatro atos ----
-// cada dança é uma deformação contínua da palavra: (x,y normalizados de -1..1 e 0..1 a partir do chão, tempo) => deslocamento
-const passo=(t,n=1)=>{const b=Math.floor(t),f=t-b;return b+Math.min(1,f*n)**.6}; // anda e trava
-const ATOS=[
- {p:"Ballet",n:"Ballet",r:"ballet",t:"Coluna alta, braços longos e o tempo contado.",
-  f(t){const g=(t*.28)%2.4,giro=g>1.7?suave((g-1.7)/.7)*2*PI:0,cs=Math.cos(giro);return(x,y)=>{const o=Math.max(0,sen(t*1.7-x*2.1));return[x*cs+.05*y*sen(t*.85),y*(1+.13*o)+.13*o*o]}}},
- {p:"Jazz",n:"Jazz",r:"jazz",t:"Giro, salto e vontade de aparecer.",
-  f(t){const b=t*2,s=sen(b*PI/2),k=Math.sign(s)*Math.abs(s)**.5,pulo=Math.abs(sen(b*PI))**1.4;return(x,y)=>[x+k*.34*y*y+.03*k,y*(1+.1*pulo)+.16*pulo*Math.max(0,sen(x*2.4*k+.9))]}},
- {p:"Street",n:"Street dance",r:"street dance",t:"Peso no chão, batida marcada e parada seca.",
-  f(t){const q=passo(t*2.1,5),i=Math.floor(t*2.1),P=[[.3,1,0,0],[-.3,1,0,0],[0,.74,0,.1],[0,1.12,.12,0],[.22,.86,-.12,0],[-.22,1.06,.12,0],[0,.8,0,-.1],[0,1,0,0]],a=P[(i+7)%8],b=P[i%8],k=q-i,z=j=>lerp(a[j],b[j],k);const tr=k>=1?sen(t*60)*.004:0;return(x,y)=>[x*(1+(1-z(1))*.3)+z(0)*y+tr,y*z(1)+z(2)*Math.max(0,sen(x*5))+z(3)*0+Math.abs(z(3))*(x*Math.sign(z(3))>0?.6:0)*Math.abs(x)]}},
- {p:"Corpo",n:"Condicionamento corporal",r:"condicionamento corporal",b:"Quero me preparar",c:"Condicionamento",t:"Força, fôlego e alongamento para sustentar a dança.",
-  f(t){const g=(t*.42)%2,ag=g<1?Math.pow(sen(g*PI*2-PI/2)*.5+.5,1):0,al=g>=1?suave(sen((g-1)*PI)):0;return(x,y)=>[x*(1+.09*ag+.14*al)+al*.1*y*sen(t),y*(1-.36*ag+.02*al)+al*.1*(1-x*x)]}}];
-const palco=$("#palco"),cena=tela($("#cena")),puxe=$("#puxe"),atosEl=$("#atos");
-let ato=0,novo=null,ab=0,alvo=0,vel=0,arr=0,pega=null,danca=0,dica=true;
-function palavra(c,P,esc,cx,chao,f,vira,cor){
- c.fillStyle=cor;c.beginPath();const mw=P.w/2;
- for(const q of P.c){for(let i=0;i<q.length;i+=2){const[x,y]=f(q[i]/mw,-q[i+1]/P.h),X=cx+x*mw*esc,Y=chao-y*P.h*esc*vira;i?c.lineTo(X,Y):c.moveTo(X,Y)}c.closePath()}c.fill()}
-function quadro(dt){
- const{c,W,H}=cena,chao=H*.7;
- const antes=ab;if(pega)ab=lerp(ab,pega.a,1-Math.exp(-dt*22));else{vel+=((alvo-ab)*26-vel*8.4)*dt;ab+=vel*dt;if(ab>1){ab=1;vel=0}if(ab<0){ab=0;vel=0}}
- const v=dt?(ab-antes)/dt:0;if(pega)vel=v;arr=lerp(arr,prende(v*W*.11,-W*.12,W*.12),1-Math.exp(-dt*6));
- if(novo!=null&&ab<.03&&!pega){ato=novo;novo=null;danca=0;alvo=1}
- danca+=dt*(ab>.12?1:0);
- c.clearRect(0,0,W,H);c.fillStyle="#241019";c.fillRect(0,0,W,H);
- // chão de linóleo com as emendas brancas da sala
- c.fillStyle="#3c2430";c.fillRect(0,chao,W,H-chao);c.strokeStyle="#6a4b58";c.lineWidth=2;c.beginPath();for(const k of[-1.5,-.5,.5,1.5]){c.moveTo(W/2+k*W*.2,chao);c.lineTo(W/2+k*W*.42,H)}c.stroke();
- if(ab>.02){const A=ATOS[ato],P=PALAVRAS[A.p],e=Math.min(W*(W<700?.7:.56)/P.w,H*.5/P.h),f=A.f(CALMO?.35:danca),pe=chao+H*.075;
-  palavra(c,P,e,W/2,pe+2,f,-.42,"#57383a");palavra(c,P,e,W/2,pe,f,1,"#d9b35a")}
- cortina(c,W,H,ab,Math.max(20,W*.07),arr,performance.now()/1000,W<700?6:11);
- const abre=ab>.1||alvo==1;puxe.classList.toggle("some",abre)}
-function mostra(i){[...atosEl.children].forEach((b,k)=>b.setAttribute("aria-pressed",k==i));const d=ATOS[i];$("#d-nome").textContent=d.n;$("#d-txt").textContent=d.t;$("#d-bt").textContent=d.b||"Quero dançar "+d.r;zap($("#d-bt"),`Olá! Vi o site da Aurora e quero ${d.b?"fazer":"dançar"} ${d.r}. Quais são os dias de aula?`)}
-function vai(i){mostra(i);if(CALMO){ato=i;ab=alvo=1;quadro(0);return}if(i==ato&&novo==null){alvo=1;return}novo=i;alvo=0}
-ATOS.forEach((d,i)=>{const b=document.createElement("button");b.type="button";b.innerHTML=`<small>${i+1}º ato</small>${d.c||d.n}`;b.onclick=()=>vai(i);atosEl.append(b)});
-const troca=()=>{if(novo!=null)return;alvo=alvo?0:1;if(CALMO){ab=alvo;vel=0;quadro(0)}};
-puxe.addEventListener("click",e=>{if(e.detail==0)troca()}); // teclado; mouse e toque passam pelo palco
-palco.addEventListener("pointerdown",e=>{if(e.button)return;const r=palco.getBoundingClientRect(),x=e.clientX-r.left;pega={x:e.clientX,a0:ab,a:ab,lado:x<cena.W/2?-1:1,meio:Math.abs(x-cena.W/2)<cena.W*.12,m:0};palco.classList.add("pega");try{palco.setPointerCapture(e.pointerId)}catch{}});
-palco.addEventListener("pointermove",e=>{if(!pega)return;const dx=e.clientX-pega.x;pega.m=Math.max(pega.m,Math.abs(dx));if(pega.meio&&Math.abs(dx)>4){pega.lado=Math.sign(dx)*(pega.a0<.5?1:-1);pega.meio=false}pega.a=prende(pega.a0+dx*pega.lado/(cena.W*.36));if(CALMO){ab=pega.a;quadro(0)}});
-const solta=e=>{if(!pega)return;const g=pega;pega=null;palco.classList.remove("pega");if(g.m<6){if(e.type=="pointerup")troca();return}const d=g.a-g.a0;novo=null;mostra(ato);alvo=d>.12?1:d<-.12?0:g.a0>.5?1:0;if(CALMO){ab=alvo;quadro(0)}};
-palco.addEventListener("pointerup",solta);palco.addEventListener("pointercancel",solta);
-cena.mede();mostra(0);if(CALMO)ab=alvo=1;quadro(0);
-if(!CALMO)visto(palco,quadro);
-new ResizeObserver(()=>{cena.mede();quadro(0)}).observe(palco);new ResizeObserver(()=>{boca.mede();if(T0!=null)topo(0)}).observe($(".topo"));
-window.__palco={vai,get ato(){return ato},get ab(){return ab},get alvo(){return alvo}};
+new ResizeObserver(()=>{boca.mede();if(T0!=null)topo(0)}).observe($(".topo"));
